@@ -63,7 +63,7 @@ func (importer Importer) execute(startDatetime time.Time, endDatetime time.Time,
 		i++
 		err = rows.Scan(&event.Id, &event.Name)
 		if err == nil {
-			event.Name = strings.Trim(event.Name, " ")
+			event.Name = cleanName(event.Name)
 			event.Year = year
 			payload, _ := json.Marshal(event)
 			messages = append(messages, kafka.Message{
@@ -76,4 +76,9 @@ func (importer Importer) execute(startDatetime time.Time, endDatetime time.Time,
 	fmt.Fprintf(importer.out, " finished. Send %d disciplines. Error: %v \n", i, err)
 
 	return
+}
+
+// cleanName removes "|" (it is not expected in names and breaks messages markup) and normalizes spaces
+func cleanName(name string) string {
+	return strings.Join(strings.Fields(strings.ReplaceAll(name, "|", " ")), " ")
 }
