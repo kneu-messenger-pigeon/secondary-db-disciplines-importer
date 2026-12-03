@@ -40,7 +40,8 @@ func TestImporterExecute(t *testing.T) {
 
 		rows := sqlmock.NewRows(expectedColumns)
 		for i := 10; i < 16; i++ {
-			rows = rows.AddRow(i, "name "+strconv.Itoa(i))
+			// dirty name from DB, expected to be cleaned to "name <id>"
+			rows = rows.AddRow(i, " name |"+strconv.Itoa(i)+" ")
 		}
 
 		dbMock.ExpectQuery(expectedQuery).WithArgs(
@@ -274,4 +275,19 @@ func TestImporterExecute(t *testing.T) {
 		assert.Equal(t, expectedErr, err)
 	})
 
+}
+
+func TestCleanName(t *testing.T) {
+	testCases := map[string]string{
+		"Наноекономіка":                  "Наноекономіка",
+		"  Наноекономіка ":               "Наноекономіка",
+		"Іноземна мова | English":        "Іноземна мова English",
+		"Іноземна мова|English":          "Іноземна мова English",
+		"| Іноземна  мова \t|| English|": "Іноземна мова English",
+		"|": "",
+	}
+
+	for input, expected := range testCases {
+		assert.Equal(t, expected, cleanName(input), "input: %q", input)
+	}
 }
